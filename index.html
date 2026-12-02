@@ -61,7 +61,7 @@ select option{background:#1a0f3d}
 .pk.done .dot{background:var(--ok)}
 @keyframes pulse2{50%{box-shadow:0 0 8px var(--bad)}}
 /* numéros */
-.kcnt{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-bottom:4px}.kbtn{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 4px;border-radius:12px;background:linear-gradient(135deg,#1e1450cc,#0e0a28cc);border:2px solid var(--line);color:var(--txt)}.kbtn b{font-family:var(--disp);font-size:22px;line-height:1.1}.kbtn small{font-size:12px;color:var(--mut)}.kbtn.on{border-color:var(--gold);box-shadow:0 0 18px var(--gold)}.kbtn:disabled{opacity:.55;cursor:default}.kbtn.on:disabled{opacity:1}
+.kcnt{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:4px}.kbtn{display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 6px;border-radius:12px;background:linear-gradient(135deg,#1e1450cc,#0e0a28cc);border:2px solid var(--line);color:var(--txt)}.kbtn b{font-family:var(--disp);font-size:26px;line-height:1.1}.kbtn small{font-size:12px;color:var(--mut)}.kbtn.on{border-color:var(--gold);box-shadow:0 0 18px var(--gold)}.kbtn:disabled{opacity:.55;cursor:default}.kbtn.on:disabled{opacity:1}
 .nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
 .num{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;aspect-ratio:1;padding:6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#33237a,#120b34);border:2px solid var(--c,var(--line));color:var(--txt);transition:transform .2s,box-shadow .2s}
 .num b{font-family:var(--disp);font-size:22px;line-height:1.1}
@@ -247,7 +247,7 @@ function normCfg(d){
 function normSt(d){d=d||{};return {dead:isObj(d.dead)?d.dead:{},fights:isObj(d.fights)?d.fights:{}};}
 function tname(t){var o=cfg.teams[t.id]||{};return o.name||('Équipe '+ROM[t.i-1]);}
 function players(t){var o=(cfg.teams[t.id]||{}).players;return Array.isArray(o)?o:[];}
-function fight(id){var f=st.fights[id]||{};return {spinS:+f.spinS||0,spinE:+f.spinE||0,n:f.n||null,k:+f.k||null,mons:Array.isArray(f.mons)?f.mons:null,rev:!!f.rev,status:f.status||'idle',start:f.start||null,end:f.end||null};}
+function fight(id){var f=st.fights[id]||{};return {n:f.n||null,k:+f.k||null,mons:Array.isArray(f.mons)?f.mons:null,rev:!!f.rev,status:f.status||'idle',start:f.start||null,end:f.end||null};}
 function isDead(id,i){var d=st.dead[id];return !!(d&&d[i]);}
 function deadCount(id){var c=0;for(var i=0;i<4;i++)if(isDead(id,i))c++;return c;}
 function calc(id){
@@ -259,7 +259,7 @@ function calc(id){
   var d=deadCount(id);
   return {kills:k,adj:a,nk:nk,dead:d,pen:d*PEN,total:k+a-d*PEN};
 }
-var MAXK=40;
+var MAXK=4;
 function fmons(f){if(f.mons)return f.mons;var nd=f.n?numData(f.n):null;return nd?nd.mons:[];}
 function monPool(){var seen={},out=[];cfg.numbers.forEach(function(x){(x.mons||[]).forEach(function(m){var key=String(m.name||'').toLowerCase();if(!seen[key]){seen[key]=1;out.push({k:m.k,name:m.name,pts:+m.pts||0});}});});return out;}
 function drawMons(tid,k){
@@ -272,41 +272,7 @@ function drawMons(tid,k){
   return out;
 }
 function numData(n){for(var i=0;i<cfg.numbers.length;i++)if(cfg.numbers[i].n===n)return cfg.numbers[i];return null;}
-function tnow(){return typeof nowS==='function'?nowS():Date.now();}
-function spinning(f){return !!(f.spinE&&tnow()<f.spinE);}
-function takenMap(raw){var m={};TEAMS.forEach(function(t){var f=fight(t.id);if(f.n&&(raw||!spinning(f)))m[f.n]=t.id;});return m;}
-function groupSizes(){var o={};cfg.numbers.forEach(function(x){var l=(x.mons||[]).length;if(l)o[l]=1;});return Object.keys(o).map(Number).sort(function(a,b){return a-b;});}
-function freeGroups(k,tid){var tk=takenMap(true);return cfg.numbers.filter(function(x){return (x.mons||[]).length===k&&(!tk[x.n]||tk[x.n]===tid);});}
-var spinTimer=null,spinKey='',lastStep=-1;
-function spinGroup(k){
-  var f=fight(sel);
-  if(f.n||f.status==='running')return;
-  var tk=takenMap(true),c=cfg.numbers.filter(function(x){return !tk[x.n];});
-  if(!c.length){toast('Plus aucun numéro de groupe libre.');return;}
-  var mons=drawMons(sel,k);
-  if(!mons.length){toast('Aucun monstre dans le bestiaire.');return;}
-  if(mons.length<k)toast('Le bestiaire ne contient que '+mons.length+' monstre(s) : '+mons.length+' tiré(s).');
-  var g=c[Math.floor(Math.random()*c.length)],s0=tnow();
-  var x={};x[sel]={k:mons.length,n:g.n,mons:mons,rev:false,status:'assigned',start:null,end:null,spinS:s0,spinE:s0+3800};
-  patch('pand/state',{fights:x});
-}
-function spinLoop(){
-  if(spinTimer)return;
-  (function f(){
-    var fi=fight(sel),orbn=document.getElementById('orbn');
-    if(page!=='tirage'||!orbn||!fi.n||!spinning(fi)){
-      spinTimer=null;
-      if(page==='tirage'&&fi.n&&fi.spinE&&!spinning(fi)&&spinKey===sel+'@'+fi.spinE){spinKey='';justChosen={tid:sel,t:Date.now(),done:false};render();}
-      return;
-    }
-    spinKey=sel+'@'+fi.spinE;
-    var p=Math.max(0,Math.min(1,(tnow()-fi.spinS)/(fi.spinE-fi.spinS))),S=28,i=Math.min(S,Math.floor(S*Math.sqrt(p)));
-    var cands=cfg.numbers.map(function(x){return x.n;}),L=cands.length,fx=Math.max(0,cands.indexOf(fi.n));
-    orbn.textContent=cands[(((fx-S+i)%L)+L)%L];
-    if(i!==lastStep){lastStep=i;sfx('click');}
-    spinTimer=requestAnimationFrame(f);
-  })();
-}
+function takenMap(){var m={};TEAMS.forEach(function(t){var f=fight(t.id);if(f.n)m[f.n]=t.id;});return m;}
 
 /* ---------- connexion au serveur (données partagées) ---------- */
 var isAdmin=false, mode='load', KEY='', rev=-1, skew=0, persistent=true, netErr=false;
@@ -450,15 +416,13 @@ function picker(){
 /* --- page Tirage & combat --- */
 var stageNum=null, seenRev={};
 function stage(t,f){
-  var sp=spinning(f);
   var chosen=!!(justChosen&&justChosen.tid===t.id&&Date.now()-justChosen.t<1600);
-  var cls='orb'+(f.n?(sp?' spin':(chosen?' land':'')):' idle');
-  var nm=(f.k||fmons(f).length);
-  var lab=sp?'La roulette tourne…':(f.n?(f.status==='running'?'Combat en cours':f.status==='done'?'Combat terminé':'Groupe n°'+f.n+' · '+nm+' monstre'+(nm>1?'s':'')+' scellé'+(nm>1?'s':'')):(f.k?'Tirage…':'En attente du choix de l’équipe'));
+  var cls='orb'+(f.n?(chosen?' land':''):' idle');
+  var lab=f.n?(f.status==='running'?'Combat en cours':f.status==='done'?'Combat terminé':'Numéro choisi · '+(f.k||fmons(f).length)+' monstre(s) scellé(s)'):(f.k?f.k+' créature'+(f.k>1?'s':'')+' · en attente du numéro':'En attente du choix de l’équipe');
   var h='<section class="panel stage" style="--c:'+t.h.c+'"><canvas class="burst" id="burst" aria-hidden="true"></canvas>';
   h+='<div class="stage-l">'+t.h.s+' '+esc(t.h.n)+' · '+esc(tname(t))+'</div><div class="stage-s">'+lab+'</div>';
-  h+='<div class="'+cls+'" id="orb"><div class="orb-in"><span class="orbn" id="orbn" aria-live="polite">'+(f.n&&!sp?f.n:'?')+'</span></div><div class="shock"></div></div>';
-  if(!f.n)h+='<p class="hint" style="margin:6px 0 0">'+(isAdmin?'Touchez le nombre de monstres choisi par l’équipe : la roulette désigne le numéro du groupe.':'L’équipe choisit le nombre de monstres à combattre, puis la roulette désigne son groupe.')+'</p>';
+  h+='<div class="'+cls+'" id="orb"><div class="orb-in"><span class="orbn" id="orbn" aria-live="polite">'+(f.n||'?')+'</span></div><div class="shock"></div></div>';
+  if(!f.n)h+='<p class="hint" style="margin:6px 0 0">'+(isAdmin?'1. Choisissez le nombre de créatures. 2. Touchez le numéro choisi par l’équipe.':'L’équipe choisit le nombre de créatures, puis un numéro qui tire au sort ses monstres.')+'</p>';
   h+='</section>';
   return h;
 }
@@ -466,17 +430,16 @@ function pageTirage(){
   var t=T(sel), f=fight(sel), taken=takenMap();
   var h='<section class="panel"><h2 class="sec">Équipe engagée</h2>'+picker()+'</section>';
   h+=stage(t,f);
-  var gs=[],canK=isAdmin&&!f.n&&f.status!=='running';for(var q0=1;q0<=40;q0++)gs.push(q0);
-  h+='<section class="panel"><div class="sec-row"><h2 class="sec">Nombre de monstres à combattre</h2></div>';
-  h+='<p class="hint">L’équipe choisit combien de monstres elle affronte (jusqu’à 40) : une roulette tire alors au sort le numéro de son groupe, et les monstres sont tirés dans le bestiaire.</p><div class="kcnt">';
-  gs.forEach(function(kk){var free=1;h+='<button class="kbtn'+(f.k===kk?' on':'')+'" data-act="kcount" data-k="'+kk+'"'+((canK&&free)?'':' disabled')+' aria-pressed="'+(f.k===kk)+'"><b>'+kk+'</b></button>';});
+  h+='<section class="panel"><div class="sec-row"><h2 class="sec">1 · Nombre de créatures</h2></div>';
+  h+='<p class="hint">L’équipe choisit d’abord combien de créatures elle souhaite affronter.</p><div class="kcnt">';
+  for(var kk=1;kk<=MAXK;kk++){h+='<button class="kbtn'+(f.k===kk?' on':'')+'" data-act="kcount" data-k="'+kk+'"'+((isAdmin&&!f.n&&f.status!=='running')?'':' disabled')+' aria-pressed="'+(f.k===kk)+'"><b>'+kk+'</b><small>créature'+(kk>1?'s':'')+'</small></button>';}
   h+='</div></section>';
-  h+='<section class="panel"><div class="sec-row"><h2 class="sec">Numéros des groupes</h2></div>';
-  h+='<p class="hint">Les numéros sont attribués par la roulette. Un numéro ne sert qu’à une seule équipe, et les monstres ne sont dévoilés qu’au lancement du combat.</p><div class="nums">';
+  h+='<section class="panel"><div class="sec-row"><h2 class="sec">2 · Choix du numéro</h2></div>';
+  h+='<p class="hint">'+(f.k?'Le numéro choisi tire au sort '+f.k+' monstre'+(f.k>1?'s':'')+'. Un numéro ne sert qu’à une seule équipe, et les monstres ne sont dévoilés qu’au lancement du combat.':'Choisissez d’abord le nombre de créatures ci-dessus.')+'</p><div class="nums">';
   cfg.numbers.forEach(function(x){
     var o=taken[x.n], ot=o?T(o):null;
     var cls='num'+(o?' taken':'')+(f.n===x.n?' mine':'');
-    h+='<button class="'+cls+'" data-act="num" data-n="'+x.n+'"'+' disabled'+(ot?' style="--c:'+ot.h.c+'"':'')+' aria-label="Numéro '+x.n+(ot?', pris par '+esc(ot.h.n+' '+ROM[ot.i-1]):', libre')+'"><b>'+x.n+'</b><small>'+(ot?esc(ot.h.n+' '+ROM[ot.i-1]):'libre')+'</small></button>';
+    h+='<button class="'+cls+'" data-act="num" data-n="'+x.n+'"'+(isAdmin&&f.k?'':' disabled')+(ot?' style="--c:'+ot.h.c+'"':'')+' aria-label="Numéro '+x.n+(ot?', pris par '+esc(ot.h.n+' '+ROM[ot.i-1]):', libre')+'"><b>'+x.n+'</b><small>'+(ot?esc(ot.h.n+' '+ROM[ot.i-1]):'libre')+'</small></button>';
   });
   h+='</div></section>';
   h+='<section class="panel" style="--c:'+t.h.c+'"><div class="arena-h"><span class="sg">'+t.h.s+'</span><div><div class="an">'+esc(t.h.n)+' · '+esc(tname(t))+'</div><div class="meta" style="margin:0">'+(players(t).filter(Boolean).map(esc).join(', ')||'Joueurs non renseignés')+'</div></div></div>';
@@ -502,7 +465,7 @@ function pageTirage(){
     h+='</div></div></div>';
     if(isAdmin){
       h+='<div class="ctl">';
-      if(f.status==='assigned'&&!spinning(f)){
+      if(f.status==='assigned'){
         h+='<button class="go" data-act="launch">⚔ Lancer le combat ('+cfg.minutes+' min)</button>';
       }
       if(f.status==='running')h+='<button class="neg" data-act="finish">Terminer le combat</button>';
@@ -636,7 +599,6 @@ function doRender(){
   head();
   app.innerHTML=page==='points'?pagePoints():page==='classement'?pageClassement():page==='equipes'?pageEquipes():pageTirage();
   tick();
-  if(page==='tirage'&&spinning(fight(sel)))spinLoop();
   if(justChosen&&!justChosen.done&&page==='tirage'&&document.getElementById('orb')){
     justChosen.done=true;sfx('draw');burst(T(justChosen.tid).h.c);
   }
@@ -645,6 +607,18 @@ document.addEventListener('focusout',function(){setTimeout(function(){if(pending
 Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.addEventListener('click',function(){sfx('click');go(b.getAttribute('data-p'));});});
 
 /* ---------- actions ---------- */
+function assign(n,tid){
+  tid=tid||sel;
+  var f=fight(tid);
+  if(f.status==='running'){toast('Le combat de cette équipe est en cours.');return;}
+  var o=takenMap()[n];
+  if(o&&o!==tid){toast('Le numéro '+n+' est déjà pris par '+T(o).h.n+' '+ROM[T(o).i-1]+'.');return;}
+  if(!f.k){toast('Choisissez d’abord le nombre de créatures.');return;}
+  var dm=drawMons(tid,f.k);
+  if(!dm.length){toast('Aucun monstre dans le bestiaire.');return;}
+  justChosen={tid:tid,t:Date.now(),done:false};
+  patch('pand/state',{fights:(function(){var x={};x[tid]={n:n,k:f.k,mons:dm,rev:false,status:'assigned',start:null,end:null};return x;})()});
+}
 function burst(col){
   var cv=document.getElementById('burst');if(!cv)return;
   var r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
@@ -671,13 +645,14 @@ app.addEventListener('click',function(e){
   if(a==='pick'){sel=b.getAttribute('data-t');armed=null;render();return;}
   if(a==='goteam'){sel=b.getAttribute('data-t');go('tirage');return;}
   if(!isAdmin&&a!=='gopoints')return;
-  if(a==='kcount'){if(!isAdmin)return;sfx('click');spinGroup(+b.getAttribute('data-k'));}
+  if(a==='kcount'){sfx('click');var f0=fight(sel);if(f0.n||f0.status==='running')return;setFight({k:+b.getAttribute('data-k')});}
+  else if(a==='num'){sfx('click');assign(+b.getAttribute('data-n'));}
   else if(a==='reveal'){sfx('rev');setFight({rev:true});}
   else if(a==='launch'){var s=nowS();sfx('start');setTimeout(function(){sfx('rev');},350);setFight({status:'running',rev:true,start:s,end:s+cfg.minutes*60000});}
   else if(a==='finish'){setFight({status:'done'});}
   else if(a==='gopoints')go('points');
   else if(a==='reset'){
-    if(armed===sel){armed=null;setFight({n:null,k:null,mons:null,spinS:null,spinE:null,rev:false,status:'idle',start:null,end:null});toast('Équipe réinitialisée.');}
+    if(armed===sel){armed=null;setFight({n:null,k:null,mons:null,rev:false,status:'idle',start:null,end:null});toast('Équipe réinitialisée.');}
     else{armed=sel;render();setTimeout(function(){if(armed===sel){armed=null;render();}},4000);}
   }
   else if(a==='kill'){
