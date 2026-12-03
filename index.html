@@ -92,7 +92,7 @@ select option{background:#1a0f3d}
 @keyframes pulse3{50%{opacity:.45}}
 .mons{display:grid;gap:10px}
 .mcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:linear-gradient(135deg,#1e1450cc,#0e0a28cc);display:flex;justify-content:space-between;gap:10px;align-items:center;animation:rev .7s both}
-.rk{display:inline-block;min-width:22px;text-align:center;margin-right:8px;padding:0 5px;border-radius:6px;font-family:var(--disp);font-size:12px;border:1px solid var(--gold);color:var(--gold)}.rk-S{background:#e8d49a;color:#1a1033;box-shadow:0 0 10px #e8d49a}.rk-A{border-color:#ff8a7a;color:#ff8a7a}.rk-B{border-color:#5eb0ff;color:#5eb0ff}.rk-C{border-color:#9a93c9;color:#9a93c9}.rkrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}.rkrow label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}.rkrow input{width:86px}.bm select{width:64px}.bm .ped{min-width:0;flex:1 1 120px}.expo{margin-top:10px}.expo textarea{width:100%;min-height:90px;box-sizing:border-box;background:#0b0824;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:monospace;font-size:13px}
+.rk{display:inline-block;min-width:22px;text-align:center;margin-right:8px;padding:0 5px;border-radius:6px;font-family:var(--disp);font-size:12px;border:1px solid var(--gold);color:var(--gold)}.rk-S{background:#e8d49a;color:#1a1033;box-shadow:0 0 10px #e8d49a}.rk-A{border-color:#ff8a7a;color:#ff8a7a}.rk-B{border-color:#5eb0ff;color:#5eb0ff}.rk-C{border-color:#9a93c9;color:#9a93c9}.rkrow{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}.rkrow label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}.rkrow input{width:86px}.bm select{width:64px}.bm .qty{width:64px}.bm .ped{min-width:0;flex:1 1 120px}.expo{margin-top:10px}.expo textarea{width:100%;min-height:90px;box-sizing:border-box;background:#0b0824;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:monospace;font-size:13px}
 .mcard .mn{font-family:var(--disp);font-size:16px}
 .mcard .mp{color:var(--gold);font-family:var(--disp);white-space:nowrap}
 .mcard.sealed{border-style:dashed;justify-content:center;color:var(--mut);font-style:italic;animation:none}
@@ -195,7 +195,7 @@ details.bes summary{cursor:pointer;font-family:var(--disp);font-size:14px;color:
   <p class="orn">✧ ✦ ❖ ✦ ✧</p>
   <h1>Le Pandemonium</h1>
   <p class="sub">Tournoi des quatre maisons de Rivenguard</p>
-  <p class="hint" style="text-align:center;margin:-6px 0 6px;font-size:12px;opacity:.7">version 2 déc. · rangs · ID ped · export</p>
+  <p class="hint" style="text-align:center;margin:-6px 0 6px;font-size:12px;opacity:.7">version 3 déc. · les morts reviennent au stock · rangs · ID ped</p>
   <div class="status" id="status" aria-live="polite"></div>
   <nav class="tabs" aria-label="Pages">
     <button class="tab" data-p="equipes">Équipes</button>
@@ -233,7 +233,7 @@ function defCfg(){
     for(var j=0;j<cn;j++){var rk=rankFor(idx++);ms.push({k:'n'+n+'m'+(j+1),name:'Monstre mystère '+n+(cn>1?String.fromCharCode(65+j):''),pts:RANK_PTS[rk],rank:rk});}
     nums.push({n:n,mons:ms});
   }
-  return {numbers:nums,teams:{},minutes:5,ranks:JSON.parse(JSON.stringify(DEF_RANKS))};
+  return {numbers:nums,teams:{},minutes:5,limited:true,ranks:JSON.parse(JSON.stringify(DEF_RANKS))};
 }
 var cfg=defCfg(), st={dead:{},fights:{}}, log=[];
 function isObj(x){return x&&typeof x==='object'&&!Array.isArray(x);}
@@ -247,7 +247,7 @@ function normCfg(d){
   var base=defCfg();
   d=d||{};
   var rk={};RANKS.forEach(function(r){var v=isObj(d.ranks)?parseFloat(d.ranks[r]):NaN;rk[r]=isNaN(v)?DEF_RANKS[r]:Math.max(0,v);});
-  return {numbers:Array.isArray(d.numbers)&&d.numbers.length?d.numbers:base.numbers,teams:isObj(d.teams)?d.teams:{},minutes:+d.minutes>0?+d.minutes:5,ranks:rk};
+  return {numbers:Array.isArray(d.numbers)&&d.numbers.length?d.numbers:base.numbers,teams:isObj(d.teams)?d.teams:{},minutes:+d.minutes>0?+d.minutes:5,limited:d.limited!==false,ranks:rk};
 }
 function normSt(d){d=d||{};return {dead:isObj(d.dead)?d.dead:{},fights:isObj(d.fights)?d.fights:{}};}
 function tname(t){var o=cfg.teams[t.id]||{};return o.name||('Équipe '+ROM[t.i-1]);}
@@ -266,7 +266,10 @@ function calc(id){
 }
 var MAXK=40;
 function fmons(f){if(f.mons)return f.mons;var nd=f.n?numData(f.n):null;return nd?nd.mons:[];}
-function monPool(){var seen={},out=[];cfg.numbers.forEach(function(x){(x.mons||[]).forEach(function(m){var key=String(m.name||'').toLowerCase();if(!seen[key]){seen[key]=1;out.push({k:m.k,name:m.name,ped:String(m.ped||''),pts:+m.pts||0,rank:RANKS.indexOf(m.rank)>=0?m.rank:'C'});}});});return out;}
+function baseK(k){return String(k||'').replace(/^d\d+-/,'');}
+function usedMap(ex){var u={};TEAMS.forEach(function(t){if(t.id===ex)return;var g=fight(t.id);(g.mons||[]).forEach(function(m){if(log.some(function(e){return e.team===t.id&&e.kind==='kill'&&e.key===m.k;}))return;var b=baseK(m.k);u[b]=(u[b]||0)+1;});});return u;}
+function qtyOf(m){if(m.qty===undefined||m.qty===null)return 1;if(m.qty==='')return Infinity;return Math.max(0,parseInt(m.qty,10)||0);}
+function monPool(ex){var seen={},out=[],u=usedMap(ex);cfg.numbers.forEach(function(x){(x.mons||[]).forEach(function(m){if(seen[m.k])return;seen[m.k]=1;var q=qtyOf(m),inf=(!cfg.limited)||q===Infinity;out.push({k:m.k,name:m.name,ped:String(m.ped||''),pts:+m.pts||0,rank:RANKS.indexOf(m.rank)>=0?m.rank:'C',inf:inf,qty:inf?0:q,rem:inf?1e9:Math.max(0,q-(u[m.k]||0))});});});return out;}
 var expTxt='',expFor='';
 function pedOf(m){var base=String(m.k||'').replace(/^d\d+-/,''),found='';cfg.numbers.forEach(function(x){(x.mons||[]).forEach(function(q){if(q.k===base&&q.ped)found=String(q.ped);});});return found||String(m.ped||'');}
 function exportText(f){return fmons(f).map(function(m){return m.name+' - '+(pedOf(m)||'(ID ped non renseigné)');}).join('\n');}
@@ -276,21 +279,22 @@ function copyText(t){
 }
 function legacyCopy(t){try{var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');document.body.removeChild(ta);return !!ok;}catch(e){return false;}}
 function rkb(m){return m&&m.rank?'<span class="rk rk-'+esc(m.rank)+'" title="Rang '+esc(m.rank)+'">'+esc(m.rank)+'</span>':'';}
-function rankInfo(){var pool=monPool(),cnt={},tot=0;RANKS.forEach(function(r){cnt[r]=0;});pool.forEach(function(m){cnt[m.rank]++;});RANKS.forEach(function(r){if(cnt[r]&&(+cfg.ranks[r]||0)>0)tot+=+cfg.ranks[r];});return {cnt:cnt,tot:tot};}
-/* tirage dans tout le bestiaire : un rang est tiré selon son % de chance, puis un monstre de ce rang */
+function rankInfo(){var pool=monPool(),cnt={},rem={},inf={},n={},has={},tot=0,sq=0,sr=0;RANKS.forEach(function(r){cnt[r]=0;rem[r]=0;inf[r]=0;n[r]=0;has[r]=false;});pool.forEach(function(m){n[m.rank]++;if(m.inf){inf[m.rank]++;has[m.rank]=true;}else{cnt[m.rank]+=m.qty;rem[m.rank]+=m.rem;sq+=m.qty;sr+=m.rem;if(m.rem>0)has[m.rank]=true;}});RANKS.forEach(function(r){if(has[r]&&(+cfg.ranks[r]||0)>0)tot+=+cfg.ranks[r];});return {cnt:cnt,rem:rem,inf:inf,n:n,has:has,tot:tot,sq:sq,sr:sr,species:pool.length};}
+/* tirage dans le bestiaire limité : un rang selon son % de chance, puis un exemplaire restant de ce rang */
 function drawMons(tid,k){
-  var pool=monPool(),byR={},used={},picked=[],i;
+  var pool=monPool(tid),byR={},picked=[],i;
   pool.forEach(function(m){(byR[m.rank]=byR[m.rank]||[]).push(m);});
+  function remR(r){var t=0;(byR[r]||[]).forEach(function(m){if(m.inf||m.rem>0)t++;});return t;}
   for(i=0;i<k;i++){
-    var rs=RANKS.filter(function(r){return byR[r]&&byR[r].length&&(+cfg.ranks[r]||0)>0;});
+    var rs=RANKS.filter(function(r){return remR(r)>0&&(+cfg.ranks[r]||0)>0;});
     if(!rs.length)break;
     var tot=0;rs.forEach(function(r){tot+=+cfg.ranks[r];});
     var roll=Math.random()*tot,r0=rs[rs.length-1],acc=0;
     for(var q=0;q<rs.length;q++){acc+=+cfg.ranks[rs[q]];if(roll<acc){r0=rs[q];break;}}
-    var cand=byR[r0].filter(function(m){return !used[m.k];});
-    if(!cand.length)cand=byR[r0];
-    var m=cand[Math.floor(Math.random()*cand.length)];
-    used[m.k]=(used[m.k]||0)+1;picked.push(m);
+    var cand=byR[r0].filter(function(m){return m.inf||m.rem>0;}),t2=0;cand.forEach(function(m){t2+=m.inf?1:m.rem;});
+    var r2=Math.random()*t2,m0=cand[cand.length-1],a2=0;
+    for(var z=0;z<cand.length;z++){a2+=cand[z].inf?1:cand[z].rem;if(r2<a2){m0=cand[z];break;}}
+    if(!m0.inf)m0.rem--;picked.push(m0);
   }
   var cnt={},seen={};picked.forEach(function(m){cnt[m.name]=(cnt[m.name]||0)+1;});
   return picked.map(function(m,j){seen[m.name]=(seen[m.name]||0)+1;return {k:'d'+j+'-'+m.k,name:m.name+(cnt[m.name]>1?' ('+seen[m.name]+')':''),pts:m.pts,ped:m.ped,rank:m.rank};});
@@ -308,7 +312,8 @@ function spinGroup(k){
   var tk=takenMap(true),c=cfg.numbers.filter(function(x){return !tk[x.n]||tk[x.n]===sel;});
   if(!c.length){toast('Plus aucun numéro de groupe libre.');return;}
   var mons=drawMons(sel,k);
-  if(!mons.length){toast('Aucun monstre dans le bestiaire (vérifiez les rangs et leurs %).');return;}
+  if(!mons.length){toast('Plus aucun monstre disponible dans le bestiaire (stock épuisé ou rangs à 0 %).');return;}
+  if(mons.length<k)toast('Il ne restait que '+mons.length+' monstre'+(mons.length>1?'s':'')+' : '+mons.length+' tiré'+(mons.length>1?'s':'')+'.');
   var g=c[Math.floor(Math.random()*c.length)],s0=tnow();
   var x={};x[sel]={k:mons.length,n:g.n,mons:mons,rev:false,status:'assigned',start:null,end:null,spinS:s0,spinE:s0+3800};
   patch('pand/state',{fights:x});
@@ -491,7 +496,7 @@ function pageTirage(){
   h+=stage(t,f);
   var gs=[],canK=isAdmin&&!f.n&&f.status!=='running';for(var q0=1;q0<=40;q0++)gs.push(q0);
   h+='<section class="panel"><div class="sec-row"><h2 class="sec">Nombre de monstres à combattre</h2></div>';
-  h+='<p class="hint">L’équipe choisit combien de monstres elle affronte (jusqu’à 40) : une roulette tire alors au sort le numéro de son groupe : l’équipe affronte le monstre de ce numéro, autant de fois que le nombre choisi.</p><div class="kcnt">';
+  h+='<p class="hint">'+(isAdmin&&cfg.limited?(function(){var q=rankInfo();return '<b>Stock du bestiaire : '+q.sr+' monstre'+(q.sr>1?'s':'')+' restant'+(q.sr>1?'s':'')+' sur '+q.sq+'.</b> ';})():'')+'L’équipe choisit combien de monstres elle affronte (jusqu’à 40) : une roulette tire alors au sort le numéro de son groupe : l’équipe affronte le monstre de ce numéro, autant de fois que le nombre choisi.</p><div class="kcnt">';
   gs.forEach(function(kk){var free=1;h+='<button class="kbtn'+(f.k===kk?' on':'')+'" data-act="kcount" data-k="'+kk+'"'+((canK&&free)?'':' disabled')+' aria-pressed="'+(f.k===kk)+'"><b>'+kk+'</b></button>';});
   h+='</div></section>';
   h+='<section class="panel"><div class="sec-row"><h2 class="sec">Numéros des groupes</h2></div>';
@@ -543,14 +548,16 @@ function pageTirage(){
   if(isAdmin){
     h+='<section class="panel"><details class="bes"><summary>Bestiaire et réglages (Ministère)</summary>';
     var ri=rankInfo();
+    h+='<label class="row" for="limited"><input type="checkbox" id="limited" data-f="limited"'+(cfg.limited?' checked':'')+'> Limiter le stock du bestiaire</label>';
+    h+='<p class="hint">'+(cfg.limited?'<b>Bestiaire limité : '+ri.sq+' monstre'+(ri.sq>1?'s':'')+' à quantité fixe, '+ri.sr+' restant'+(ri.sr>1?'s':'')+(ri.species?' ('+ri.species+' espèce'+(ri.species>1?'s':'')+(Object.keys(ri.inf).some(function(r){return ri.inf[r];})?', dont certaines illimitées':'')+')':'')+'.</b> Chaque monstre tiré est retiré du stock : la case « Quantité » indique combien d’exemplaires de l’espèce existent ; <b>videz la case</b> pour une espèce illimitée.':'<b>Stock désactivé : les tirages sont illimités</b> (les quantités sont ignorées). Cochez la case ci-dessus pour limiter le stock.')+'</p>';
     h+='<p class="hint">Chaque monstre peut recevoir le <b>nom de son ID ped</b> : il sert à l’export de la liste (bouton « Exporter la liste » à côté de « Lancer le combat »). Tous les monstres ci-dessous forment le bestiaire. Pour chaque monstre à tirer, le site choisit d’abord un <b>rang</b> selon sa chance d’apparition, puis un monstre de ce rang au hasard. Les numéros ne servent qu’à la roulette. Les noms actuels sont des placeholders.</p>';
     h+='<h4>Chance d’apparition par rang (%)</h4><div class="rkrow">';
-    RANKS.forEach(function(r){var eff=(ri.cnt[r]&&ri.tot&&(+cfg.ranks[r]||0)>0)?Math.round((+cfg.ranks[r])/ri.tot*1000)/10+' % réel':(ri.cnt[r]?'0 %':'aucun monstre');h+='<label for="rk-'+r+'"><span><span class="rk rk-'+r+'">'+r+'</span> '+ri.cnt[r]+' monstre'+(ri.cnt[r]!==1?'s':'')+'</span><input type="number" id="rk-'+r+'" min="0" max="100" step="0.5" value="'+(+cfg.ranks[r]||0)+'" data-f="rrank" data-r="'+r+'"><small>'+eff+'</small></label>';});
+    RANKS.forEach(function(r){var eff=(ri.has[r]&&ri.tot&&(+cfg.ranks[r]||0)>0)?Math.round((+cfg.ranks[r])/ri.tot*1000)/10+' % réel':(ri.n[r]?(ri.has[r]?'0 %':'stock épuisé'):'aucun monstre');h+='<label for="rk-'+r+'"><span><span class="rk rk-'+r+'">'+r+'</span> '+(ri.inf[r]?'∞ ('+ri.inf[r]+' espèce'+(ri.inf[r]>1?'s':'')+')':ri.rem[r]+'/'+ri.cnt[r]+' monstre'+(ri.cnt[r]!==1?'s':''))+'</span><input type="number" id="rk-'+r+'" min="0" max="100" step="0.5" value="'+(+cfg.ranks[r]||0)+'" data-f="rrank" data-r="'+r+'"><small>'+eff+'</small></label>';});
     h+='</div><p class="hint">Le « % réel » est recalculé sur les rangs qui contiennent au moins un monstre : les pourcentages n’ont pas besoin de faire 100.</p>';
     cfg.numbers.forEach(function(x,ni){
       h+='<div class="bn"><h4>Numéro '+x.n+'</h4>';
       x.mons.forEach(function(m,mi){
-        h+='<div class="bm"><input type="text" id="bm-'+ni+'-'+mi+'-n" value="'+esc(m.name)+'" data-f="mname" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Nom du monstre"><input type="number" id="bm-'+ni+'-'+mi+'-p" value="'+(+m.pts||0)+'" data-f="mpts" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Points"><select id="bm-'+ni+'-'+mi+'-r" data-f="mrank" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Rang">'+RANKS.map(function(r){return '<option value="'+r+'"'+((m.rank||'C')===r?' selected':'')+'>'+r+'</option>';}).join('')+'</select><input type="text" class="ped" id="bm-'+ni+'-'+mi+'-d" value="'+esc(m.ped||'')+'" placeholder="Nom de l’ID ped" data-f="mped" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Nom de l’ID ped"><button class="ghost sm" data-act="delmon" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Retirer ce monstre">✕</button></div>';
+        h+='<div class="bm"><input type="text" id="bm-'+ni+'-'+mi+'-n" value="'+esc(m.name)+'" data-f="mname" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Nom du monstre"><input type="number" id="bm-'+ni+'-'+mi+'-p" value="'+(+m.pts||0)+'" data-f="mpts" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Points"><select id="bm-'+ni+'-'+mi+'-r" data-f="mrank" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Rang">'+RANKS.map(function(r){return '<option value="'+r+'"'+((m.rank||'C')===r?' selected':'')+'>'+r+'</option>';}).join('')+'</select><input type="number" min="0" class="qty" id="bm-'+ni+'-'+mi+'-q" value="'+(m.qty===''?'':qtyOf(m))+'" placeholder="∞" data-f="mqty" data-ni="'+ni+'" data-mi="'+mi+'" title="Nombre d’exemplaires de cette espèce" aria-label="Quantité (nombre de monstres de cette espèce)"><input type="text" class="ped" id="bm-'+ni+'-'+mi+'-d" value="'+esc(m.ped||'')+'" placeholder="Nom de l’ID ped" data-f="mped" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Nom de l’ID ped"><button class="ghost sm" data-act="delmon" data-ni="'+ni+'" data-mi="'+mi+'" aria-label="Retirer ce monstre">✕</button></div>';
       });
       h+='<button class="ghost sm" data-act="addmon" data-ni="'+ni+'">+ Monstre</button></div>';
     });
@@ -730,9 +737,9 @@ app.addEventListener('click',function(e){
     addLog({team:sel,kind:'adj',label:c,pts:sg*v});sfx(sg>0?'kill':'dead');
     document.getElementById('adjc').value='';
   }
-  else if(a==='addmon'){var n=cloneNums(),i=+b.getAttribute('data-ni');n[i].mons.push({k:'m'+Date.now().toString(36),name:'Nouveau monstre',pts:10,rank:'C'});saveNumbers(n);}
+  else if(a==='addmon'){var n=cloneNums(),i=+b.getAttribute('data-ni');n[i].mons.push({k:'m'+Date.now().toString(36),name:'Nouveau monstre',pts:10,rank:'C',qty:1});saveNumbers(n);}
   else if(a==='delmon'){var n2=cloneNums();n2[+b.getAttribute('data-ni')].mons.splice(+b.getAttribute('data-mi'),1);saveNumbers(n2);}
-  else if(a==='addnum'){var n3=cloneNums(),nn=n3.reduce(function(m,x){return Math.max(m,x.n);},0)+1;n3.push({n:nn,mons:[{k:'n'+nn+'m1',name:'Monstre mystère '+nn,pts:10,rank:'C'}]});saveNumbers(n3);}
+  else if(a==='addnum'){var n3=cloneNums(),nn=n3.reduce(function(m,x){return Math.max(m,x.n);},0)+1;n3.push({n:nn,mons:[{k:'n'+nn+'m1',name:'Monstre mystère '+nn,pts:10,rank:'C',qty:1}]});saveNumbers(n3);}
   else if(a==='delnum'){
     var n4=cloneNums();if(n4.length<=1)return;
     var last=n4[n4.length-1].n;
@@ -760,6 +767,10 @@ app.addEventListener('change',function(e){
     var n=cloneNums(),m=n[+el.getAttribute('data-ni')].mons[+el.getAttribute('data-mi')];
     if(f==='mname')m.name=el.value.trim()||'Monstre mystère';else m.pts=parseInt(el.value,10)||0;
     saveNumbers(n);
+  }else if(f==='limited'){
+    patch('pand/config',{limited:!!el.checked});
+  }else if(f==='mqty'){
+    var n7=cloneNums();n7[+el.getAttribute('data-ni')].mons[+el.getAttribute('data-mi')].qty=(el.value.trim()===''?'':Math.max(0,parseInt(el.value,10)||0));saveNumbers(n7);
   }else if(f==='mped'){
     var n6=cloneNums();n6[+el.getAttribute('data-ni')].mons[+el.getAttribute('data-mi')].ped=el.value.trim();saveNumbers(n6);
   }else if(f==='mrank'){
